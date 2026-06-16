@@ -1,0 +1,120 @@
+from rag import retrieve_chunks
+import sqlite3
+
+
+from sql_agent import generate_sql
+import ast
+import operator
+from ddgs import DDGS
+
+def search_tool(query):
+
+    results = []
+
+    with DDGS() as ddgs:
+
+        for r in ddgs.text(
+            query,
+            max_results=5
+        ):
+
+            results.append(
+                f"""
+Title: {r['title']}
+
+Body: {r['body']}
+"""
+            )
+
+    return "\n".join(results)
+
+def calculator_tool(expression):
+
+    operators = {
+        ast.Add: operator.add,
+        ast.Sub: operator.sub,
+        ast.Mult: operator.mul,
+        ast.Div: operator.truediv,
+        ast.Pow: operator.pow,
+        ast.USub: operator.neg,
+    }
+
+    def evaluate(node):
+
+        if isinstance(node, ast.Num):
+            return node.n
+
+        elif isinstance(node, ast.BinOp):
+            return operators[type(node.op)](
+                evaluate(node.left),
+                evaluate(node.right)
+            )
+
+        elif isinstance(node, ast.UnaryOp):
+            return operators[type(node.op)](
+                evaluate(node.operand)
+            )
+
+        else:
+            raise ValueError(
+                "Invalid expression"
+            )
+
+    try:
+
+        tree = ast.parse(
+            expression,
+            mode="eval"
+        )
+
+        return evaluate(tree.body)
+
+    except Exception:
+
+        return "Invalid expression"
+def document_tool(query):
+
+    with open("text.txt", "r") as f:
+        return f.read()
+def rag_tool(query):
+
+    return retrieve_chunks(query)
+
+
+def sql_tool(question):
+
+    sql_query = generate_sql(
+        question
+    )
+
+    print("\nGenerated SQL:")
+
+    print(sql_query)
+
+    conn = sqlite3.connect(
+        "company.db"
+    )
+
+    cursor = conn.cursor()
+
+    try:
+
+        cursor.execute(sql_query)
+
+        results = cursor.fetchall()
+
+        conn.close()
+
+        return f"""
+SQL Query:
+{sql_query}
+
+Results:
+{results}
+"""
+
+    except Exception as e:
+
+        conn.close()
+
+        return str(e)

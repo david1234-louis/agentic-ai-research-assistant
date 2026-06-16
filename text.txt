@@ -1,0 +1,6 @@
+Employees must maintain 75% attendance.
+
+Work from home is allowed on Fridays.
+
+Employees should submit leave requests at least
+3 days in advance.
