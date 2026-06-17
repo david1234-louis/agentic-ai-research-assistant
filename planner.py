@@ -11,45 +11,55 @@ Available tools:
 1. search
 - web search
 - current information
-- research
 
 2. sql
 - employees database
 - salaries
 - departments
-- company data
 
 3. rag
 - PDF knowledge base
-- uploaded documents
+Use rag ONLY when the user is asking about information
+contained in uploaded documents.
+
+Never use rag for general web research.
 
 4. calculator
-- math
-- percentages
-- averages
-- comparisons
+- math and calculations
 
-Create a step-by-step plan.
+Rules:
 
-When appropriate, explicitly mention
-which tool should be used.
+- Use ONLY these tools:
+  search
+  sql
+  rag
+  calculator
+
+- Every step must contain:
+  tool
+  query
+
+- Return a JSON list.
 
 Example:
 
-Question:
-Compare employee salaries with AI salaries
-
-Plan:
-
-1. Use SQL to retrieve employee salaries.
-2. Use Search to find AI salary data.
-3. Use Calculator to compare salaries.
-4. Summarize findings.
+[
+  {{
+    "tool": "search",
+    "query": "Find AI internships in India"
+  }},
+  {{
+    "tool": "search",
+    "query": "Find skills required for AI internships"
+  }}
+]
 
 User Request:
 {query}
 
-Return only the plan.
+Return ONLY valid JSON.
+No markdown.
+No explanations.
 """
 
     response = client.chat.completions.create(

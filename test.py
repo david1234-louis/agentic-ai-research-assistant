@@ -1,6 +1,7 @@
-from sql_agent import generate_sql
-print(
-    generate_sql(
-        "How many employees are there?"
-    )
+from planner import create_plan
+
+plan = create_plan(
+    "Research AI internships in India"
 )
+
+print(plan)

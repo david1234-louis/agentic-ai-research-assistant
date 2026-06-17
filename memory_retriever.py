@@ -14,7 +14,7 @@ pc = Pinecone(
 )
 
 index = pc.Index("agent-memory")
-
+MEMORY_SCORE_THRESHOLD = 0.30
 
 def save_memory_to_pinecone(
     user_query,
@@ -22,23 +22,20 @@ def save_memory_to_pinecone(
 ):
 
     memory_ignore = [
-    "what ai field am i interested in",
-    "what ai field am i interested in ?",
-    "what is my favourite subject",
-    "what is my favorite subject",
-    "what do you know about me",
-    "what do you know about me?",
-    "hello",
-    "hi",
-    "hey",
-    "thanks",
-    "thank you"
-]
+        "hello",
+        "hi",
+        "hey",
+        "thanks",
+        "thank you"
+    ]
 
     if user_query.lower().strip() in memory_ignore:
         return
 
-    text = user_query 
+    # Save the answer, not the question
+    text = user_query.strip()
+    if text:
+        text = text[0].upper() + text[1:]
 
     embedding = embedding_model.encode(
         text
@@ -69,16 +66,40 @@ def retrieve_memories(query):
 
     results = index.query(
         vector=query_embedding,
-        top_k=3,
+        top_k=10,
         include_metadata=True
     )
 
+    print("\nRAW PINECONE RESULTS:")
+
+    for match in results["matches"]:
+        print(
+            "Score:",
+            match["score"],
+            "| Text:",
+            match["metadata"]["text"]
+        )
+
     memories = []
+    seen = set()
 
     for match in results["matches"]:
 
-        memories.append(
-            match["metadata"]["text"]
-        )
+        if match["score"] < MEMORY_SCORE_THRESHOLD:
+            continue
+
+        text = match["metadata"]["text"]
+
+        normalized = text.lower().strip()
+
+        if normalized not in seen:
+
+            memories.append(text)
+
+            seen.add(normalized)
+
+    if not memories:
+
+        return "No relevant memories."
 
     return "\n\n".join(memories)

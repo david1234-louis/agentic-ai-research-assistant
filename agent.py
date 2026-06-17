@@ -15,6 +15,7 @@ from memory_retriever import (
     save_memory_to_pinecone,
     retrieve_memories
 )
+from fact_extractor import extract_fact
 
 load_dotenv()
 
@@ -342,12 +343,19 @@ Answer the user's question.
      
         if len(query.split()) > 3:
 
-            print("\nSaving memory to Pinecone...")
+            fact = extract_fact(query)
+            print("\nEXTRACTED FACT:")
+            print(fact)
+            if fact != "NONE":
 
-            save_memory_to_pinecone(
-                query,
-                answer
-            )
+                print("\nSaving Fact:")
+
+                print(fact)
+
+                save_memory_to_pinecone(
+                    fact,
+                    fact
+                )
     # --------------------
     # Debug Memory Display
     # --------------------

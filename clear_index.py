@@ -8,7 +8,7 @@ pc = Pinecone(
     api_key=os.getenv("PINECONE_API_KEY")
 )
 
-index = pc.Index("agent-rag")
+index = pc.Index("agent-memory")
 
 index.delete(delete_all=True)
 
