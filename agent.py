@@ -286,7 +286,7 @@ Current Question:
 
 {query}
 
-Tool Output:
+Tool Output (authoritative information):
 
 {tool_output}
 
@@ -301,11 +301,31 @@ Rules:
 6. Only mention sources or chunk numbers when they are explicitly provided in the tool output.
 7. Do not invent sources, citations, or chunk numbers.
 
+When sources are present in Tool Output:
+
+8. If Tool Output contains sources, URLs, evidence, or citations, preserve them in the final answer.
+9. Do not remove source URLs.
+10. When summarizing findings, include the supporting sources.
+11. Keep citations attached to the claims they support.
+
+When Tool Output contains RAG retrieval results:
+
+12. If SOURCE and CHUNK are provided, include them in the answer.
+13. Add a citation section at the end:
+
+Source:
+<source>
+
+Chunk:
+<chunk>
+
+14. Do not remove SOURCE or CHUNK information.
+
 Answer the user's question.
 """
 
     response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+        model=MODEL_NAME,
         messages=[
             {
                 "role": "user",

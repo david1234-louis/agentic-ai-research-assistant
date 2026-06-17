@@ -13,16 +13,23 @@ def search_tool(query):
 
     with DDGS() as ddgs:
 
-        for r in ddgs.text(
-            query,
-            max_results=5
+        for i, r in enumerate(
+            ddgs.text(query, max_results=5),
+            start=1
         ):
 
             results.append(
                 f"""
-Title: {r['title']}
+SOURCE #{i}
 
-Body: {r['body']}
+Title:
+{r.get('title', 'N/A')}
+
+URL:
+{r.get('href', 'N/A')}
+
+Body:
+{r.get('body', 'N/A')}
 """
             )
 

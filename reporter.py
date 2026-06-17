@@ -20,18 +20,32 @@ Feedback:
 If feedback is provided, improve the report
 using that feedback.
 
+Rules:
+
+1. Use ONLY information present in Collected Information.
+2. Do NOT invent organizations, companies, institutes, or facts.
+3. If information is missing, explicitly say it was not found.
+4. When a source URL is available, include it.
+5. Cite supporting sources for major claims.
+6. Do not use outside knowledge.
+7. Do not hallucinate.
+
 Create a structured report.
 
 Include:
 
-1. Summary
+# Summary
 
-2. Key Findings
+# Key Findings
 
-3. Final Answer
+For each finding include:
+- Finding
+- Evidence
+- Source
 
-Make the report detailed, accurate,
-and directly answer the user's request.
+# Final Answer
+
+Directly answer the user's request using only the collected information.
 """
 
     response = client.chat.completions.create(

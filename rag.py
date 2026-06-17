@@ -126,6 +126,7 @@ def retrieve_chunks(query):
 
         contexts.append(
             f"""
+        ===============================
 SOURCE: {source}
 CHUNK: {chunk_id}
 SCORE: {score}

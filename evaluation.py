@@ -1,43 +1,87 @@
-# evaluation.py
-
-from agent import run_agent
+from agent import choose_tool
 
 test_cases = [
-    {
-        "question": "What AI field am I interested in?",
-        "expected": ["computer vision"]
-    },
-    {
-        "question": "What do you know about me?",
-        "expected": ["david", "medical imaging"]
-    },
-    {
-        "question": "How many employees are there?",
-        "expected": []
-    }
+
+    # ------------------
+    # RAG
+    # ------------------
+    ("What is Federated Learning?", "rag"),
+    ("Explain FedAvg", "rag"),
+    ("What are the advantages of FL?", "rag"),
+    ("Summarize lecture 2", "rag"),
+
+    # ------------------
+    # SQL
+    # ------------------
+    ("How many employees are there?", "sql"),
+    ("List all employees", "sql"),
+    ("Who joined in 2025?", "sql"),
+    ("Average salary by department", "sql"),
+
+    # ------------------
+    # Search
+    # ------------------
+    ("Latest AI news", "search"),
+    ("Current OpenAI updates", "search"),
+    ("Who is the CEO of Google?", "search"),
+    ("Weather in Delhi", "search"),
+
+    # ------------------
+    # Planner
+    # ------------------
+    ("Research AI internships in India", "planner"),
+    ("Compare top AI companies", "planner"),
+    ("Find AI certifications for students", "planner"),
+
+    # ------------------
+    # Calculator
+    # ------------------
+    ("2 + 2", "calculator"),
+    ("15 * 25", "calculator"),
+    ("10% of 500", "calculator"),
+
+    # ------------------
+    # None
+    # ------------------
+    ("Hello", "none"),
+    ("Good morning", "none"),
+    ("My name is David", "none"),
+
+    # ------------------
+    # Ambiguous / Edge Cases
+    # ------------------
+    ("Explain machine learning", "search"),
+    ("What is AI?", "search"),
+    ("Research machine learning careers", "planner"),
+    ("Compare CNN and Transformers", "search"),
+    ("Calculate average of 10,20,30", "calculator"),
+    ("Thank you", "none")
 ]
 
-for test in test_cases:
+correct = 0
 
-    print("\n" + "=" * 50)
+print("\n========== TOOL ROUTING EVALUATION ==========\n")
 
-    print("QUESTION:")
-    print(test["question"])
+for query, expected in test_cases:
 
-    answer = run_agent(
-        test["question"]
-    )
+    predicted = choose_tool(query)
 
-    print("\nANSWER:")
-    print(answer)
+    result = "PASS" if predicted == expected else "FAIL"
 
-    score = 0
+    if predicted == expected:
+        correct += 1
 
-    for keyword in test["expected"]:
+    print(f"Query: {query}")
+    print(f"Expected: {expected}")
+    print(f"Predicted: {predicted}")
+    print(f"Result: {result}")
+    print("-" * 50)
 
-        if keyword.lower() in answer.lower():
-            score += 1
+accuracy = (correct / len(test_cases)) * 100
 
-    print(
-        f"\nScore: {score}/{len(test['expected'])}"
-    )
+print("\n=============================================")
+print(f"Total Tests: {len(test_cases)}")
+print(f"Passed: {correct}")
+print(f"Failed: {len(test_cases) - correct}")
+print(f"Accuracy: {accuracy:.2f}%")
+print("=============================================\n")
