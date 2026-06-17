@@ -3,7 +3,7 @@ from sentence_transformers import SentenceTransformer
 from pinecone import Pinecone
 from dotenv import load_dotenv
 import os
-
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 # -----------------------
 # Load Environment
 # -----------------------
@@ -51,23 +51,21 @@ def load_pdf(pdf_path):
 # Chunk Text
 # -----------------------
 
-def chunk_text(text, chunk_size=500, overlap=100):
+def chunk_text(text):
 
-    chunks = []
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=500,
+        chunk_overlap=100,
+        separators=[
+            "\n\n",
+            "\n",
+            ". ",
+            " ",
+            ""
+        ]
+    )
 
-    start = 0
-
-    while start < len(text):
-
-        end = start + chunk_size
-
-        chunks.append(
-            text[start:end]
-        )
-
-        start += chunk_size - overlap
-
-    return chunks
+    return splitter.split_text(text)
 
 # -----------------------
 # Create Embeddings
@@ -85,7 +83,6 @@ def create_embeddings(chunks):
 # -----------------------
 # Retrieve Chunks
 # -----------------------
-
 def retrieve_chunks(query):
 
     print("\nRetrieving from Pinecone...")
@@ -96,19 +93,45 @@ def retrieve_chunks(query):
 
     results = index.query(
         vector=query_embedding,
-        top_k=3,
+        top_k=5,
         include_metadata=True
     )
 
+    print("\nRAG RETRIEVAL RESULTS:")
+
     contexts = []
 
-    for i, match in enumerate(
-        results["matches"],
-        start=1
-    ):
+    for match in results["matches"]:
+
+        source = match["metadata"].get(
+            "source",
+            "Unknown"
+        )
+
+        chunk_id = match["metadata"].get(
+            "chunk_id",
+            "Unknown"
+        )
+
+        score = round(
+            match["score"],
+            3
+        )
+
+        print(
+            f"Source: {source} | "
+            f"Chunk: {chunk_id} | "
+            f"Score: {score}"
+        )
 
         contexts.append(
-            f"[Chunk {i}]\n{match['metadata']['text']}"
+            f"""
+SOURCE: {source}
+CHUNK: {chunk_id}
+SCORE: {score}
+
+{match['metadata']['text']}
+"""
         )
 
     return "\n\n".join(contexts)

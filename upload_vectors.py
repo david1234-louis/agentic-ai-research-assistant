@@ -41,11 +41,7 @@ text = load_pdf(pdf_name)
 # Chunk Text
 # -----------------------
 
-chunks = chunk_text(
-    text,
-    chunk_size=500,
-    overlap=100
-)
+chunks = chunk_text(text)
 
 print("Chunks:", len(chunks))
 

@@ -78,7 +78,16 @@ def document_tool(query):
         return f.read()
 def rag_tool(query):
 
-    return retrieve_chunks(query)
+    retrieved = retrieve_chunks(query)
+
+    return f"""
+Retrieved Knowledge:
+
+{retrieved}
+
+Please cite the SOURCE and CHUNK numbers
+used when answering.
+"""
 
 
 def sql_tool(question):

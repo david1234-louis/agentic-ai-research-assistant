@@ -14,7 +14,7 @@ pc = Pinecone(
 )
 
 index = pc.Index("agent-memory")
-MEMORY_SCORE_THRESHOLD = 0.30
+MEMORY_SCORE_THRESHOLD = 0.40
 
 def save_memory_to_pinecone(
     user_query,
@@ -33,9 +33,7 @@ def save_memory_to_pinecone(
         return
 
     # Save the answer, not the question
-    text = user_query.strip()
-    if text:
-        text = text[0].upper() + text[1:]
+    text = assistant_answer.strip()
 
     embedding = embedding_model.encode(
         text
@@ -66,7 +64,7 @@ def retrieve_memories(query):
 
     results = index.query(
         vector=query_embedding,
-        top_k=10,
+        top_k=5,
         include_metadata=True
     )
 

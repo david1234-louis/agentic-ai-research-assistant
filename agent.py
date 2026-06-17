@@ -1,14 +1,10 @@
-from groq import Groq
-from dotenv import load_dotenv
-from numpy import rint
-
+from llm_client import client
+from config import MODEL_NAME
 from executor import execute_plan
 from planner import create_plan
 from tools import search_tool, calculator_tool, rag_tool, sql_tool
-from memory import chat_history, save_memory
+
 from reporter import generate_report
-import os
-import sqlite3
 from critic import critique_answer
 from memory import chat_history, save_memory
 from memory_retriever import (
@@ -17,11 +13,6 @@ from memory_retriever import (
 )
 from fact_extractor import extract_fact
 
-load_dotenv()
-
-client = Groq(
-    api_key=os.getenv("GROQ_API_KEY")
-)
 
 
 def choose_tool(query):
@@ -183,7 +174,7 @@ none
     """
 
     response = client.chat.completions.create(
-        model="llama-3.3-70b-versatile",
+        model=MODEL_NAME,
         messages=[
             {
                 "role": "user",
@@ -307,6 +298,8 @@ Rules:
 4. If information is unavailable, explicitly say:
    "I do not know."
 5. Prefer factual memory over guesses.
+6. Only mention sources or chunk numbers when they are explicitly provided in the tool output.
+7. Do not invent sources, citations, or chunk numbers.
 
 Answer the user's question.
 """

@@ -15,7 +15,13 @@ from config import MODEL_NAME
 
 def execute_plan(plan):
 
-    steps = json.loads(plan)
+    try:
+
+        steps = json.loads(plan)
+
+    except Exception as e:
+
+        return f"Planner returned invalid JSON: {e}"
 
     results = []
 
