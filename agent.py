@@ -18,123 +18,143 @@ from fact_extractor import extract_fact
 def choose_tool(query):
 
     prompt = f"""
-    You are an AI agent.
+You are an AI routing agent.
 
-    Available tools:
+Your job is to select the correct tool.
 
-    1. search
+Available tools:
 
-   Use for:
+1. search
 
-   - current events
-   - latest news
-   - recent information
-   - internet research
-   - company information
-   - technology updates
-   - people information
-   - facts not stored in the PDF
-   - anything requiring web search
+Use for:
 
-   Examples:
+- current events
+- latest news
+- recent information
+- internet research
+- company information
+- technology updates
+- people information
+- facts not stored in PDFs
+- weather
+- general knowledge not contained in uploaded documents
 
-   Latest AI news
-   → search
+Examples:
 
-   Who is the CEO of Google?
-   → search
+Latest AI news
+→ search
 
-   Recent OpenAI updates
-   → search
+Who is the CEO of Google?
+→ search
 
-   Current weather
-   → search
+Recent OpenAI updates
+→ search
 
-    2. calculator
+Weather in Delhi
+→ search
 
-   Use for:
 
-   - arithmetic
-   - mathematics
-   - equations
-   - percentages
+2. calculator
 
-   Examples:
+Use for:
 
-   2 + 2
-   → calculator
+- arithmetic
+- mathematics
+- equations
+- percentages
+- square roots
+- powers
+- mathematical word problems
 
-   15 * 25
-   → calculator
+Examples:
 
-   10% of 500
-   → calculator
+2 + 2
+→ calculator|2+2
 
-   3. rag
+15 * 25
+→ calculator|15*25
 
-   Use for questions about
-   uploaded PDF documents.
+10% of 500
+→ calculator|(10/100)*500
 
-   Examples:
+What is the square root of 16?
+→ calculator|16**0.5
 
-   What is Federated Learning?
-   → rag
+What is the square root of 4 divided by 2 the whole multiplied by 4?
+→ calculator|((4**0.5)/2)*4
 
-   Summarize Lecture 1
-   → rag
 
-   Explain FedAvg
-   → rag
+IMPORTANT:
 
-    
+If the selected tool is calculator,
+respond EXACTLY in this format:
 
-    4. sql
+calculator|<python_expression>
 
-   Use for questions about:
+Rules:
 
-   - employees
-   - salaries
-   - departments
-   - company database
-   - joining year
+- Expression must be valid Python syntax
+- Use ** for powers
+- Use parentheses when needed
+- Convert square roots to **0.5
+- Return ONLY the expression
+- Do not explain
 
-   Examples:
 
-   How many employees are there?
-   → sql
+3. rag
 
-   What is the average salary?
-   → sql
+Use for questions about uploaded PDF documents.
 
-   List all AI employees
-   → sql
+Examples:
 
-   Who joined in 2025?
-   → sql
+What is Federated Learning?
+→ rag
 
-    5. none
+Explain FedAvg
+→ rag
 
-   Use when no tool is needed.
+Summarize Lecture 1
+→ rag
 
-   Examples:
+What are the advantages of FL?
+→ rag
 
-   Hello
-   → none
 
-   My name is David
-   → none
+4. sql
 
-   Tell me a joke
-   → none
-   6. planner
+Use for questions about:
+
+- employees
+- salaries
+- departments
+- company database
+- joining year
+
+Examples:
+
+How many employees are there?
+→ sql
+
+What is the average salary?
+→ sql
+
+List all AI employees
+→ sql
+
+Who joined in 2025?
+→ sql
+
+
+5. planner
 
 Use for:
 
 - research tasks
 - multi-step tasks
-- investigation
+- investigations
 - finding opportunities
 - collecting information
+- comparisons
 
 Examples:
 
@@ -146,13 +166,47 @@ Compare top AI companies
 
 Find AI certifications for students
 → planner
-Respond with ONLY ONE WORD:
+
+Research biomedical AI in India
+→ planner
+
+
+6. none
+
+Use when no tool is required.
+
+Examples:
+
+Hello
+→ none
+
+Good morning
+→ none
+
+My name is David
+→ none
+
+Tell me a joke
+→ none
+
+
+RESPONSE FORMAT:
+
+If the correct tool is calculator:
+
+calculator|<python_expression>
+
+Examples:
+
+calculator|15*25
+
+calculator|(10/100)*500
+
+calculator|((4**0.5)/2)*4
+
+For ALL OTHER tools return ONLY ONE WORD:
 
 search
-
-OR
-
-calculator
 
 OR
 
@@ -169,26 +223,68 @@ planner
 OR
 
 none
-    Question:
-    {query}
-    """
 
-    response = client.chat.completions.create(
-        model=MODEL_NAME,
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
-    )
+Do not explain.
+Do not use markdown.
+Return only the response.
 
-    return response.choices[0].message.content.strip().lower()
+Question:
+
+{query}
+"""
+    
+    try:
+
+        response = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
+
+        return (
+            response
+            .choices[0]
+            .message.content
+            .strip()
+            .lower()
+        )
+
+    except Exception as e:
+
+        print(
+            f"\nTool routing failed: {e}"
+        )
+
+        return "none"
 
 def run_agent(query):
+    decision = choose_tool(query)
 
-    tool = choose_tool(query)
+    expression = None
+
+    if "|" in decision:
+
+        tool, expression = decision.split(
+            "|",
+            1
+        )
+
+    else:
+
+        tool = decision
+
     print("\nChosen Tool:", tool)
+
+    if expression:
+
+        print(
+            "\nExpression:",
+            expression
+        )
 
     # Tool Execution
 
@@ -200,8 +296,10 @@ def run_agent(query):
 
     elif tool == "calculator":
 
-        tool_output = calculator_tool(query)
-
+         tool_output = calculator_tool(
+        expression
+    )
+         return f"The result is {tool_output}"
     elif tool == "rag":
 
         tool_output = rag_tool(query)
@@ -323,20 +421,31 @@ Chunk:
 
 Answer the user's question.
 """
+    try:
 
-    response = client.chat.completions.create(
-        model=MODEL_NAME,
-        messages=[
-            {
-                "role": "user",
-                "content": final_prompt
-            }
-        ]
-    )
+        response = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=[
+                {
+                    "role": "user",
+                    "content": final_prompt
+                }
+            ]
+        )
 
-    answer = response.choices[0].message.content
+        answer = response.choices[0].message.content
 
-    
+    except Exception as e:
+
+        print(
+            f"\nFinal answer generation failed: {e}"
+        )
+
+        answer = (
+            "Sorry, I encountered an error "
+            "while generating the answer."
+        )
+        
 
         # --------------------
     # Save Memory

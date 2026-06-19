@@ -1,16 +1,11 @@
 import json
+
 from tools import (
     search_tool,
     sql_tool,
     rag_tool,
     calculator_tool
 )
-
-
-from llm_client import client
-from config import MODEL_NAME
-
-
 
 
 def execute_plan(plan):
@@ -21,38 +16,100 @@ def execute_plan(plan):
 
     except Exception as e:
 
-        return f"Planner returned invalid JSON: {e}"
+        return (
+            f"Planner returned invalid JSON: {e}"
+        )
+
+    # Planner must return a list
+
+    if not isinstance(steps, list):
+
+        return (
+            "Planner did not return "
+            "a valid list of steps."
+        )
 
     results = []
 
+    valid_tools = [
+        "search",
+        "sql",
+        "rag",
+        "calculator"
+    ]
+
     for step in steps:
 
-        tool = step["tool"]
+        # Each step must be a dictionary
 
-        query = step["query"]
+        if not isinstance(step, dict):
+
+            print(
+                "\nSkipping invalid step:"
+            )
+
+            print(step)
+
+            continue
+
+        tool = step.get("tool")
+
+        query = step.get("query")
+
+        # Required fields check
+
+        if not tool or not query:
+
+            print(
+                "\nSkipping invalid step:"
+            )
+
+            print(step)
+
+            continue
+
+        # Tool validation
+
+        if tool not in valid_tools:
+
+            print(
+                f"\nInvalid tool: {tool}"
+            )
+
+            continue
 
         print("\nTool:", tool)
         print("Query:", query)
 
-        if tool == "search":
+        try:
 
-            result = search_tool(query)
+            if tool == "search":
 
-        elif tool == "sql":
+                result = search_tool(query)
 
-            result = sql_tool(query)
+            elif tool == "sql":
 
-        elif tool == "rag":
+                result = sql_tool(query)
 
-            result = rag_tool(query)
+            elif tool == "rag":
 
-        elif tool == "calculator":
+                result = rag_tool(query)
 
-            result = calculator_tool(query)
+            elif tool == "calculator":
 
-        else:
+                result = calculator_tool(query)
 
-            result = f"Unknown tool: {tool}"
+            else:
+
+                result = (
+                    f"Unknown tool: {tool}"
+                )
+
+        except Exception as e:
+
+            result = (
+                f"Tool execution failed: {e}"
+            )
 
         results.append(
             f"""
@@ -65,6 +122,12 @@ TOOL:
 RESULT:
 {result}
 """
+        )
+
+    if not results:
+
+        return (
+            "No valid plan steps were executed."
         )
 
     return "\n".join(results)

@@ -2,7 +2,7 @@ from sentence_transformers import SentenceTransformer
 from pinecone import Pinecone
 from dotenv import load_dotenv
 import os
-
+import hashlib
 load_dotenv()
 
 embedding_model = SentenceTransformer(
@@ -14,8 +14,14 @@ pc = Pinecone(
 )
 
 index = pc.Index("agent-memory")
-MEMORY_SCORE_THRESHOLD = 0.40
+MEMORY_SCORE_THRESHOLD = 0.30
+def is_interest_fact(text):
 
+    return (
+        text.startswith(
+            "User is interested in"
+        )
+    )
 def save_memory_to_pinecone(
     user_query,
     assistant_answer
@@ -34,15 +40,37 @@ def save_memory_to_pinecone(
 
     # Save the answer, not the question
     text = assistant_answer.strip()
+    if is_interest_fact(text):
+        old_memories = retrieve_memories(
+            "What AI field am I interested in?"
+        )
 
+        if text in old_memories:
+
+            print(
+                "\nInterest already exists."
+            )
+
+            return
+
+        if (
+            old_memories != "No relevant memories."
+            and "User is interested in" in old_memories
+        ):
+
+            print(
+                "\nPotential conflict detected:"
+            )
+
+            print(old_memories)
+            
     embedding = embedding_model.encode(
         text
     ).tolist()
 
-    memory_id = str(
-        abs(hash(text))
-    )
-
+    memory_id = hashlib.sha256(
+        text.encode()
+    ).hexdigest()
     index.upsert(
         [
             {

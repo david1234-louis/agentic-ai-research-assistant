@@ -1,6 +1,8 @@
 from rag import retrieve_chunks
 import sqlite3
-
+import re
+import ast
+import operator
 
 from sql_agent import generate_sql
 import ast
@@ -36,7 +38,39 @@ Body:
     return "\n".join(results)
 
 def calculator_tool(expression):
+    expression = expression.lower()
 
+    expression = expression.replace(
+        "what is",
+        ""
+    )
+
+    expression = expression.replace(
+        "calculate",
+        ""
+    )
+
+    expression = expression.replace(
+        "?",
+        ""
+    )
+    percent_match = re.match(
+        r"(\d+)\s*%\s*of\s*(\d+)",
+        expression
+    )
+
+    if percent_match:
+
+        percent = float(
+            percent_match.group(1)
+        )
+
+        value = float(
+            percent_match.group(2)
+        )
+
+        return (percent / 100) * value
+    expression = expression.strip()
     operators = {
         ast.Add: operator.add,
         ast.Sub: operator.sub,

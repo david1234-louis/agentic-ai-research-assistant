@@ -62,14 +62,23 @@ No markdown.
 No explanations.
 """
 
-    response = client.chat.completions.create(
-        model=MODEL_NAME,
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
-    )
+    try:
+      response = client.chat.completions.create(
+          model=MODEL_NAME,
+          messages=[
+              {
+                  "role": "user",
+                  "content": prompt
+              }
+          ]
+      )
 
-    return response.choices[0].message.content.strip()
+      return response.choices[0].message.content.strip()
+
+    except Exception as e:
+
+      print(
+          f"\nPlanner failed: {e}"
+      )
+
+      return "[]"

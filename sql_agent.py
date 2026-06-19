@@ -40,17 +40,33 @@ def generate_sql(question):
     {question}
     """
 
-    response = client.chat.completions.create(
-        model=MODEL_NAME,
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
-    )
+    try:
 
-    sql_query = response.choices[0].message.content
+        response = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
+
+        sql_query = (
+            response
+            .choices[0]
+            .message.content
+        )
+
+    except Exception as e:
+
+        print(
+            f"\nSQL generation failed: {e}"
+        )
+
+        return (
+            "SELECT 'SQL generation failed'"
+        )
 
     sql_query = sql_query.replace(
         "```sql",
@@ -78,6 +94,14 @@ def generate_sql(question):
 
         if keyword in sql_query.upper():
 
-            return "SELECT 'Blocked unsafe query'"
+            print(
+                "\nBlocked unsafe SQL:"
+            )
+
+            print(sql_query)
+
+            return (
+                "SELECT 'Blocked unsafe query'"
+            )
 
     return sql_query

@@ -28,24 +28,25 @@ Return ONLY the fact.
 
 Return NONE if there is no useful long-term fact.
 """
+    try:
+        response = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
+        print("\nFACT EXTRACTOR RAW OUTPUT:")
+        print(response.choices[0].message.content)
 
-    response = client.chat.completions.create(
-        model=MODEL_NAME,
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
-    )
-    print("\nFACT EXTRACTOR RAW OUTPUT:")
-    print(response.choices[0].message.content)
+        return response.choices[0].message.content.strip()
+        
+    except Exception as e:
 
-    return response.choices[0].message.content.strip()
-    return (
-        response
-        .choices[0]
-        .message
-        .content
-        .strip()
-    )
+        print(
+            f"\nFact extraction failed: {e}"
+        )
+        return "NONE"
+    

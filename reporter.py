@@ -47,15 +47,26 @@ For each finding include:
 
 Directly answer the user's request using only the collected information.
 """
+    try:
+        
+        response = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
 
-    response = client.chat.completions.create(
-        model=MODEL_NAME,
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
-    )
+        return response.choices[0].message.content
+    
+    except Exception as e:
 
-    return response.choices[0].message.content
+        print(
+            f"\nReport generation failed: {e}"
+        )
+
+        return (
+            "Unable to generate report."
+        )

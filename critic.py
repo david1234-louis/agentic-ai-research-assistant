@@ -27,15 +27,22 @@ GOOD:
 
 Do not provide feedback after GOOD.
 """
+    try:
+        response = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
+        
+        return response.choices[0].message.content.strip()
+    except Exception as e:
 
-    response = client.chat.completions.create(
-        model=MODEL_NAME,
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
-    )
-    
-    return response.choices[0].message.content.strip()
+        print(
+            f"\nCritic failed: {e}"
+        )
+
+        return "GOOD"
