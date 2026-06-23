@@ -1,3 +1,5 @@
+import json
+
 from llm_client import client
 from config import MODEL_NAME
 from executor import execute_plan
@@ -20,7 +22,7 @@ def choose_tool(query):
     prompt = f"""
 You are an AI routing agent.
 
-Your job is to select the correct tool.
+Your job is to select the correct tool for the user's request.
 
 Available tools:
 
@@ -35,23 +37,32 @@ Use for:
 - company information
 - technology updates
 - people information
-- facts not stored in PDFs
 - weather
-- general knowledge not contained in uploaded documents
+- facts not stored in uploaded PDFs
+- general knowledge questions
 
 Examples:
 
 Latest AI news
-→ search
+
+{{
+  "tool": "search",
+  "expression": null
+}}
 
 Who is the CEO of Google?
-→ search
 
-Recent OpenAI updates
-→ search
+{{
+  "tool": "search",
+  "expression": null
+}}
 
 Weather in Delhi
-→ search
+
+{{
+  "tool": "search",
+  "expression": null
+}}
 
 
 2. calculator
@@ -66,39 +77,51 @@ Use for:
 - powers
 - mathematical word problems
 
-Examples:
-
-2 + 2
-→ calculator|2+2
-
-15 * 25
-→ calculator|15*25
-
-10% of 500
-→ calculator|(10/100)*500
-
-What is the square root of 16?
-→ calculator|16**0.5
-
-What is the square root of 4 divided by 2 the whole multiplied by 4?
-→ calculator|((4**0.5)/2)*4
-
-
-IMPORTANT:
-
-If the selected tool is calculator,
-respond EXACTLY in this format:
-
-calculator|<python_expression>
-
 Rules:
 
 - Expression must be valid Python syntax
 - Use ** for powers
 - Use parentheses when needed
 - Convert square roots to **0.5
-- Return ONLY the expression
+- Return only the expression
 - Do not explain
+
+Examples:
+
+2 + 2
+
+{{
+  "tool": "calculator",
+  "expression": "2+2"
+}}
+
+15 * 25
+
+{{
+  "tool": "calculator",
+  "expression": "15*25"
+}}
+
+10% of 500
+
+{{
+  "tool": "calculator",
+  "expression": "(10/100)*500"
+}}
+
+What is the square root of 16?
+
+{{
+  "tool": "calculator",
+  "expression": "16**0.5"
+}}
+
+What is the square root of 4 divided by 2 the whole multiplied by 4?
+
+{{
+  "tool": "calculator",
+  "expression": "((4**0.5)/2)*4"
+}}
 
 
 3. rag
@@ -108,16 +131,25 @@ Use for questions about uploaded PDF documents.
 Examples:
 
 What is Federated Learning?
-→ rag
+
+{{
+  "tool": "rag",
+  "expression": null
+}}
 
 Explain FedAvg
-→ rag
+
+{{
+  "tool": "rag",
+  "expression": null
+}}
 
 Summarize Lecture 1
-→ rag
 
-What are the advantages of FL?
-→ rag
+{{
+  "tool": "rag",
+  "expression": null
+}}
 
 
 4. sql
@@ -133,16 +165,25 @@ Use for questions about:
 Examples:
 
 How many employees are there?
-→ sql
+
+{{
+  "tool": "sql",
+  "expression": null
+}}
 
 What is the average salary?
-→ sql
 
-List all AI employees
-→ sql
+{{
+  "tool": "sql",
+  "expression": null
+}}
 
 Who joined in 2025?
-→ sql
+
+{{
+  "tool": "sql",
+  "expression": null
+}}
 
 
 5. planner
@@ -152,81 +193,119 @@ Use for:
 - research tasks
 - multi-step tasks
 - investigations
-- finding opportunities
-- collecting information
 - comparisons
+- collecting information
+- finding opportunities
 
 Examples:
 
 Research AI internships in India
-→ planner
+
+{{
+  "tool": "planner",
+  "expression": null
+}}
 
 Compare top AI companies
-→ planner
 
-Find AI certifications for students
-→ planner
+{{
+  "tool": "planner",
+  "expression": null
+}}
 
 Research biomedical AI in India
-→ planner
+
+{{
+  "tool": "planner",
+  "expression": null
+}}
 
 
 6. none
 
-Use when no tool is required.
+Use when no tool is needed.
 
 Examples:
 
 Hello
-→ none
+
+{{
+  "tool": "none",
+  "expression": null
+}}
 
 Good morning
-→ none
+
+{{
+  "tool": "none",
+  "expression": null
+}}
 
 My name is David
-→ none
+
+{{
+  "tool": "none",
+  "expression": null
+}}
 
 Tell me a joke
-→ none
+
+{{
+  "tool": "none",
+  "expression": null
+}}
 
 
-RESPONSE FORMAT:
+IMPORTANT:
 
-If the correct tool is calculator:
+The response MUST be valid JSON.
 
-calculator|<python_expression>
+Allowed tool values:
+
+- search
+- calculator
+- rag
+- sql
+- planner
+- none
+
+Response schema:
+
+{{
+  "tool": "<tool_name>",
+  "expression": "<python_expression_or_null>"
+}}
 
 Examples:
 
-calculator|15*25
+{{
+  "tool": "search",
+  "expression": null
+}}
 
-calculator|(10/100)*500
+{{
+  "tool": "rag",
+  "expression": null
+}}
 
-calculator|((4**0.5)/2)*4
+{{
+  "tool": "calculator",
+  "expression": "15*25"
+}}
 
-For ALL OTHER tools return ONLY ONE WORD:
+The response must be parseable by:
 
-search
+json.loads(response)
 
-OR
+Do NOT include:
 
-rag
+- markdown
+- explanations
+- comments
+- extra text
+- code fences
 
-OR
-
-sql
-
-OR
-
-planner
-
-OR
-
-none
-
-Do not explain.
-Do not use markdown.
-Return only the response.
+Return JSON only.
 
 Question:
 
@@ -259,23 +338,34 @@ Question:
             f"\nTool routing failed: {e}"
         )
 
-        return "none"
+        return """
+    {
+        "tool": "none",
+        "expression": null
+    }
+    """
 
 def run_agent(query):
-    decision = choose_tool(query)
 
-    expression = None
+    rewritten_query = rewrite_query(
+        query
+    )
 
-    if "|" in decision:
+    print(
+        "\nRewritten Query:",
+        rewritten_query
+    )
 
-        tool, expression = decision.split(
-            "|",
-            1
-        )
+    decision = json.loads(
+        choose_tool(rewritten_query)
+    )
+    tool = decision.get("tool")
 
-    else:
-
-        tool = decision
+    expression = decision.get(
+        "expression"
+)
+    plan = None
+    rag_chunks = None
 
     print("\nChosen Tool:", tool)
 
@@ -292,17 +382,28 @@ def run_agent(query):
 
     if tool == "search":
 
-        tool_output = search_tool(query)
+        tool_output = search_tool(
+            rewritten_query
+        )
 
     elif tool == "calculator":
 
-         tool_output = calculator_tool(
-        expression
-    )
-         return f"The result is {tool_output}"
+        tool_output = calculator_tool(
+            expression
+        )
+
+        return {
+            "tool": tool,
+            "answer": f"The result is {tool_output}",
+            "plan": None,
+            "rag_chunks": None
+        }
     elif tool == "rag":
 
-        tool_output = rag_tool(query)
+         tool_output, rag_chunks = rag_tool(
+        rewritten_query,
+        structured_output=True
+    )
        
 
     elif tool == "none":
@@ -311,14 +412,14 @@ def run_agent(query):
 
     elif tool == "sql":
 
-         tool_output = sql_tool(query)
+         tool_output = sql_tool(rewritten_query)
 
     elif tool == "planner":
 
 
         print("\nCreating plan...")
 
-        plan = create_plan(query)
+        plan = create_plan(rewritten_query)
 
         print("\nPLAN:\n")
         print(plan)
@@ -408,17 +509,16 @@ When sources are present in Tool Output:
 
 When Tool Output contains RAG retrieval results:
 
-12. If SOURCE and CHUNK are provided, include them in the answer.
-13. Add a citation section at the end:
+12. Use the retrieved information to answer the question.
 
-Source:
-<source>
+13. Do NOT include SOURCE, CHUNK, SCORE,
+or citation text inside the answer.
 
-Chunk:
-<chunk>
+14. The UI already displays retrieved sources separately.
 
-14. Do not remove SOURCE or CHUNK information.
+15. Write a clean, readable explanation.
 
+16. Do not add a Source or Chunk section at the end.
 Answer the user's question.
 """
     try:
@@ -494,5 +594,82 @@ Answer the user's question.
 
     print("\n============================")
 
-    return answer
-   
+    return {
+        "tool": tool,
+        "answer": answer,
+        "plan": plan,
+        "rag_chunks": rag_chunks,
+        "memories": recent_memory,
+        "rewritten_query": rewritten_query
+    }
+def rewrite_query(query):
+
+    try:
+        history = ""
+
+        for item in chat_history[-3:]:
+
+            history += (
+                f"User: {item['user']}\n"
+                f"Assistant: {item['assistant']}\n\n"
+            )
+
+        prompt = f"""
+    You are a query rewriting assistant.
+
+    Your job is to rewrite follow-up questions into
+    fully standalone questions.
+
+    Conversation:
+
+    {history}
+
+    Current Question:
+
+    {query}
+
+    Examples:
+
+    User: What is FIFA?
+    User: What year was it founded?
+
+    Rewrite:
+    What year was FIFA founded?
+
+    User: Who is Elon Musk?
+    User: How old is he?
+
+    Rewrite:
+    How old is Elon Musk?
+
+    Rules:
+
+    - Preserve meaning.
+    - If question already makes sense,
+    return it unchanged.
+    - Return only the rewritten query.
+    """
+
+        response = client.chat.completions.create(
+            model=MODEL_NAME,
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
+
+        return (
+            response
+            .choices[0]
+            .message.content
+            .strip()
+        )
+    except Exception as e:
+
+        print(
+            f"\nQuery rewrite failed: {e}"
+        )
+
+        return query

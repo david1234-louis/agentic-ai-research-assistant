@@ -79,7 +79,78 @@ def create_embeddings(chunks):
     )
 
     return embeddings
+# -----------------------
+# Structured Retrieval
+# -----------------------
 
+def retrieve_chunks_structured(
+    query,
+    top_k=5
+):
+
+    query_embedding = embedding_model.encode(
+        query
+    ).tolist()
+
+    results = index.query(
+        vector=query_embedding,
+        top_k=top_k,
+        include_metadata=True
+    )
+
+    chunks = []
+
+    for match in results["matches"]:
+
+        source = match["metadata"].get(
+            "source",
+            "Unknown"
+        )
+
+        chunk_id = match["metadata"].get(
+            "chunk_id",
+            "Unknown"
+        )
+
+        score = round(
+            match["score"],
+            3
+        )
+
+        chunks.append(
+            {
+                "source": source,
+                "chunk_id": chunk_id,
+                "score": score,
+                "text": match["metadata"]["text"]
+            }
+        )
+
+    return chunks
+
+
+# -----------------------
+# Format Chunks
+# -----------------------
+
+def format_chunks(chunks):
+
+    contexts = []
+
+    for chunk in chunks:
+
+        contexts.append(
+            f"""
+===============================
+SOURCE: {chunk['source']}
+CHUNK: {chunk['chunk_id']}
+SCORE: {chunk['score']}
+
+{chunk['text']}
+"""
+        )
+
+    return "\n\n".join(contexts)
 # -----------------------
 # Retrieve Chunks
 # -----------------------

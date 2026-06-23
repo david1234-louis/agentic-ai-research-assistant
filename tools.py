@@ -117,18 +117,52 @@ def document_tool(query):
 
     with open("text.txt", "r") as f:
         return f.read()
-def rag_tool(query):
+def rag_tool(
+    query,
+    structured_output=False
+):
 
-    retrieved = retrieve_chunks(query)
+    if structured_output:
 
-    return f"""
+        from rag import (
+            retrieve_chunks_structured,
+            format_chunks
+        )
+
+        chunks = retrieve_chunks_structured(
+            query
+        )
+
+        retrieved = format_chunks(
+            chunks
+        )
+
+    else:
+
+        chunks = None
+
+        from rag import retrieve_chunks
+
+        retrieved = retrieve_chunks(
+            query
+        )
+
+    formatted = f"""
 Retrieved Knowledge:
 
 {retrieved}
 
-Please cite the SOURCE and CHUNK numbers
-used when answering.
+Use the retrieved knowledge to answer.
+
+Do not include SOURCE, CHUNK, or SCORE
+information in the answer.
 """
+
+    if structured_output:
+
+        return formatted, chunks
+
+    return formatted
 
 
 def sql_tool(question):
